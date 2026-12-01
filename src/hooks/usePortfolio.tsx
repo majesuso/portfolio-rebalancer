@@ -1,6 +1,27 @@
 import { useForm } from 'react-hook-form';
 import { INITIAL_POSITIONS } from '../contants';
-import type { RebalanceAction, PortfolioFormValues } from '../types';
+import type { RebalanceAction, PortfolioFormValues, TargetAllocation, PortfolioPositionForm } from '../types';
+import { Stock } from '../types/Stock';
+import { Portfolio } from '../types/Portfolio';
+import { PortfolioPosition } from '../types/PortfolioPosition';
+
+const createPortfolio = (
+    positions: PortfolioPositionForm[]
+): Portfolio => {
+    const portfolioPositions: PortfolioPosition[] = [];
+    const targetAllocations: TargetAllocation[] = [];
+
+    positions.forEach((position) => {
+        const stock = new Stock(position.symbol, position.currentPrice);
+        portfolioPositions.push(new PortfolioPosition(stock, position.quantity));
+        targetAllocations.push({ stock, percentage: position.targetPercentage / 100 });
+    })
+
+    return new Portfolio(
+        portfolioPositions,
+        targetAllocations
+    );
+};
 
 export const usePortfolio = () => {
     const {
@@ -17,29 +38,21 @@ export const usePortfolio = () => {
 
     const positions = watch('positions');
 
-    const portfolioValue = positions.reduce(
-        (total, position) =>
-            total + position.currentPrice * position.quantity,
-        0
-    );
+    let portfolioTotalValue: number | null = null;
+    let rebalanceResult: RebalanceAction[] = [];
+    let portfolioError: string | null = null;
 
-    const rebalanceValue: RebalanceAction[] = positions.map((position) => {
-        const targetPercentage = position.targetPercentage / 100
-        const targetValue = portfolioValue * targetPercentage
-        const currentValue = position.currentPrice * position.quantity
-        const difference = targetValue - currentValue
-        return ({
-            symbol: position.symbol,
-            action: difference > 0
-                ? 'BUY'
-                : difference < 0
-                    ? 'SELL'
-                    : 'HOLD',
-            amount: Math.abs(difference)
-        })
-    })
+    try {
+        const portfolio = createPortfolio(positions);
+        portfolioTotalValue = portfolio.getTotalValue();
+        rebalanceResult = portfolio.rebalance()
 
-    console.log('rebalance value:', rebalanceValue);
+    } catch (error) {
+        console.error('Error creating portfolio:', error);
+        portfolioError = error instanceof Error
+            ? error.message
+            : 'An unexpected error occurred';
+    }
 
     return ({
         handleSubmit,
@@ -48,8 +61,9 @@ export const usePortfolio = () => {
         errors,
         getValues,
         positions,
-        portfolioValue,
-        rebalanceValue
+        portfolioTotalValue,
+        rebalanceResult,
+        portfolioError
     })
 }
 

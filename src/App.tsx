@@ -3,21 +3,16 @@ import PortfolioForm from "./components/PortfolioForm";
 import PortfolioSummary from "./components/PortfolioSummary";
 import RebalanceResult from "./components/RebalanceResult";
 import { usePortfolio } from "./hooks/usePortfolio";
-import { PortfolioPosition } from "./types/PortfolioPosition";
-import { Stock } from "./types/Stock";
 
 function App() {
   const {
     register,
     positions,
-    portfolioValue,
-    rebalanceValue,
+    portfolioTotalValue,
+    rebalanceResult,
+    portfolioError
   } = usePortfolio();
 
-  const stock = new Stock('META', 200);
-const position = new PortfolioPosition(stock, 3);
-
-console.log(position.getValue()); // 600
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-slate-900 font-sans">
@@ -27,7 +22,7 @@ console.log(position.getValue()); // 600
 
         <div className="mt-8">
           <PortfolioSummary
-            portfolioValue={portfolioValue}
+            portfolioTotalValue={portfolioTotalValue}
             positions={positions}
           />
         </div>
@@ -38,13 +33,14 @@ console.log(position.getValue()); // 600
             <PortfolioForm
               register={register}
               positions={positions}
-              portfolioValue={portfolioValue}
+              portfolioTotalValue={portfolioTotalValue}
             />
           </div>
 
           <div className="lg:col-span-5">
             <RebalanceResult
-              results={rebalanceValue}
+              results={rebalanceResult}
+              portfolioError={portfolioError}
             />
           </div>
 

@@ -3,6 +3,7 @@ import { formatCurrency } from "../utils/formatCurrency";
 
 interface RebalanceResultProps {
   results: RebalanceAction[];
+  portfolioError?: string | null;
 }
 
 const actionStyles = {

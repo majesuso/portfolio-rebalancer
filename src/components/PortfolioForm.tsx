@@ -5,13 +5,13 @@ import { formatCurrency } from "../utils/formatCurrency";
 interface PortfolioFormProps {
   register: UseFormRegister<PortfolioFormValues>;
   positions: PortfolioPositionForm[];
-  portfolioValue: number;
+  portfolioTotalValue: number | null;
 }
 
 const PortfolioForm = ({
   register,
   positions,
-  portfolioValue,
+  portfolioTotalValue,
 }: PortfolioFormProps) => {
 
   const inputStyles = `
@@ -49,8 +49,8 @@ const PortfolioForm = ({
             position.currentPrice * position.quantity;
 
           const currentAllocation =
-            portfolioValue > 0
-              ? (positionValue / portfolioValue) * 100
+            portfolioTotalValue && portfolioTotalValue > 0
+              ? (positionValue / portfolioTotalValue) * 100
               : 0;
 
           const validAllocation =

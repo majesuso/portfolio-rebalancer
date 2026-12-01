@@ -2,12 +2,12 @@ import type { PortfolioPositionForm } from "../types";
 import { formatCurrency } from "../utils/formatCurrency";
 
 interface PortfolioSummaryProps {
-  portfolioValue: number;
+  portfolioTotalValue: number | null;
   positions: PortfolioPositionForm[];
 }
 
 const PortfolioSummary = ({
-  portfolioValue,
+  portfolioTotalValue,
   positions,
 }: PortfolioSummaryProps) => {
 
@@ -15,6 +15,11 @@ const PortfolioSummary = ({
     (total, position) => total + position.targetPercentage,
     0
   );
+
+  const isAllocationValid =
+  Number.isFinite(totalAllocation) &&
+  Math.abs(totalAllocation / 100 - 1) < 1e-9;
+  
 
   return (
     <section className="rounded-2xl bg-[#172D29] p-6 text-white sm:p-8">
@@ -25,9 +30,10 @@ const PortfolioSummary = ({
 
       <div className="mt-3 flex flex-wrap items-baseline gap-3">
         <h2 className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
-          {formatCurrency(portfolioValue)}
+          {portfolioTotalValue !== null
+            ? formatCurrency(portfolioTotalValue)
+            : "—"}
         </h2>
-
         <span className="text-sm text-emerald-100/70">
           USD
         </span>
@@ -51,7 +57,7 @@ const PortfolioSummary = ({
           </p>
 
           <p className="mt-1 text-xl font-medium">
-            {Number.isFinite(totalAllocation)
+            {isAllocationValid
               ? `${totalAllocation}%`
               : "—"}
           </p>
