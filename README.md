@@ -231,4 +231,4 @@ Utilicé ChatGPT como herramienta de mentoría técnica para revisar decisiones 
 
 De acuerdo con las instrucciones del desafío, se deben compartir las conversaciones utilizadas durante el desarrollo.
 
-<!-- Antes de entregar: agregar aquí los enlaces reales a todas las conversaciones pertinentes (o indicar los archivos de conversación adjuntos a la entrega). Eliminar este comentario una vez incorporadas las referencias. -->
+https://chatgpt.com/share/6b107ee9-6994-83e8-b1e2-a087618317a5
