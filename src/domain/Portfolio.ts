@@ -1,0 +1,117 @@
+import type { RebalanceAction, TargetAllocation } from "../types";
+import { ALLOCATION_TOLERANCE, MONETARY_TOLERANCE } from "../constants";
+import type { PortfolioPosition } from "./PortfolioPosition";
+
+export class Portfolio {
+  readonly portfolioPositions: readonly PortfolioPosition[];
+  readonly targetAllocations: readonly TargetAllocation[];
+
+  constructor(
+    positions: PortfolioPosition[],
+    targetAllocations: TargetAllocation[],
+  ) {
+    this.portfolioPositions = [...positions];
+    this.targetAllocations = [...targetAllocations];
+  }
+
+  getTotalValue(): number {
+    return this.portfolioPositions.reduce(
+      (total, position) => total + position.getValue(),
+      0,
+    );
+  }
+
+  private validateTargetAllocations(): void {
+    const arePercentagesValid = this.targetAllocations.every(
+      (target) =>
+        Number.isFinite(target.percentage) &&
+        target.percentage >= 0 &&
+        target.percentage <= 1,
+    );
+
+    if (!arePercentagesValid) {
+      throw new Error("Target allocations must be between 0 and 1");
+    }
+
+    const totalAllocation = this.targetAllocations.reduce(
+      (acc, allocation) => acc + allocation.percentage,
+      0,
+    );
+
+    const isTotalValid = Math.abs(totalAllocation - 1) < ALLOCATION_TOLERANCE;
+
+    if (!isTotalValid) {
+      throw new Error("Target allocations must add up to 1");
+    }
+  }
+
+  private validateUniqueSymbols(): void {
+    // Validate portfolio positions
+    const positionSymbols = this.portfolioPositions.map(
+      (position) => position.stock.symbol,
+    );
+    const uniquePositionSymbols = new Set<string>(positionSymbols);
+    if (positionSymbols.length !== uniquePositionSymbols.size) {
+      throw new Error("Portfolio positions must have unique stock symbols");
+    }
+    // Validate target allocations
+    const allocationSymbols = this.targetAllocations.map(
+      (allocation) => allocation.stock.symbol,
+    );
+    const uniqueAllocationSymbols = new Set<string>(allocationSymbols);
+
+    if (allocationSymbols.length !== uniqueAllocationSymbols.size) {
+      throw new Error("Target allocations must have unique stock symbols");
+    }
+  }
+
+  rebalance(): RebalanceAction[] {
+    this.validateUniqueSymbols();
+    this.validateTargetAllocations();
+
+    const totalValue = this.getTotalValue();
+    const targetPercentages = new Map<string, number>();
+    const currentValues = new Map<string, number>();
+
+    this.portfolioPositions.forEach((position) => {
+      currentValues.set(position.stock.symbol, position.getValue());
+    });
+
+    this.targetAllocations.forEach((allocation) => {
+      targetPercentages.set(allocation.stock.symbol, allocation.percentage);
+    });
+
+    const allStockSymbols = new Set<string>([
+      ...currentValues.keys(),
+      ...targetPercentages.keys(),
+    ]);
+
+    const allocationData = [...allStockSymbols].map((symbol) => {
+      return {
+        symbol,
+        percentage: targetPercentages.get(symbol) ?? 0,
+        currentValue: currentValues.get(symbol) ?? 0,
+      };
+    });
+
+    const rebalanceActions = allocationData.map<RebalanceAction>((item) => {
+      const targetValue = totalValue * item.percentage;
+      const difference = targetValue - item.currentValue;
+      const isBalanced = Math.abs(difference) < MONETARY_TOLERANCE;
+      if (isBalanced) {
+        return {
+          symbol: item.symbol,
+          action: "HOLD",
+          amount: 0,
+        };
+      }
+
+      return {
+        symbol: item.symbol,
+        action: difference > 0 ? "BUY" : "SELL",
+        amount: Math.abs(difference),
+      };
+    });
+    return rebalanceActions;
+  }
+}
